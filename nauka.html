@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>Quiz: Stolice Świata (JetPunk)</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;background:#f0f2f5;margin:0;color:#333}
+.bar{position:sticky;top:0;background:#1b4f72;color:#fff;padding:12px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:15px;box-shadow:0 3px 8px rgba(0,0,0,.2);z-index:9}
+input{padding:8px 12px;font-size:17px;border:0;border-radius:4px;width:250px;outline:0}
+.stat{font-size:18px;font-weight:bold;background:rgba(255,255,255,.15);padding:6px 12px;border-radius:4px}
+button{padding:8px 14px;font-size:15px;font-weight:bold;border:0;border-radius:4px;cursor:pointer;color:#fff}
+.red{background:#e74c3c}.green{background:#2ecc71}
+.grid{max-width:1200px;margin:20px auto;padding:0 15px;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
+.box{background:#fff;border-radius:6px;box-shadow:0 2px 5px rgba(0,0,0,.1);overflow:hidden}
+h2{background:#21618c;color:#fff;margin:0;padding:10px 12px;font-size:17px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:6px 10px;text-align:left;border-bottom:1px solid #e0e0e0;font-size:14px;width:50%}
+th{background:#ebf5fb;color:#1b4f72}
+.cap{font-weight:bold}
+.ok{background:#d4efdf;color:#145a32;animation:f .5s}
+.no{background:#fadbd8;color:#922b21}
+@keyframes f{0%{background:#58d68d}100%{background:#d4efdf}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <label><b>Stolica:</b> <input id="inp" placeholder="Wpisz odpowiedź..." autocomplete="off" autofocus></label>
+  <div class="stat">Wynik: <span id="sc">0</span> / <span id="tot">0</span></div>
+  <div class="stat">Czas: <span id="tm">10:00</span></div>
+  <button class="red" id="gu" onclick="end(0)">Poddaj się</button>
+  <button class="green" onclick="init()">Od nowa</button>
+</div>
+<div class="grid" id="box"></div>
+
+<script>
+const data = {
+  "Europa": [["Polska","Warszawa"],["Niemcy","Berlin"],["Francja","Paryż"],["Wielka Brytania","Londyn"],["Hiszpania","Madryt"],["Włochy","Rzym"],["Portugalia","Lizbona"],["Czechy","Praga"],["Grecja","Ateny"],["Ukraina","Kijów"],["Norwegia","Oslo"],["Szwecja","Sztokholm"],["Litwa","Wilno"],["Białoruś","Mińsk"],["Słowacja","Bratysława"],["Irlandia","Dublin"],["Islandia","Rejkjawik"],["Austria","Wiedeń"],["Szwajcaria","Berno"],["Finlandia","Helsinki"],["Łotwa","Ryga"],["Estonia","Tallin"],["Węgry","Budapeszt"],["Bułgaria","Sofia"],["Chorwacja","Zagrzeb"],["Słowenia","Lublana"],["Holandia","Amsterdam"],["Dania","Kopenhaga"],["Belgia","Bruksela"],["Rumunia","Bukareszt"],["Mołdawia","Kiszyniów"],["Serbia","Belgrad"],["Bośnia i Hercegowina","Sarajewo"],["Czarnogóra","Podgorica"],["Albania","Tirana"],["Macedonia","Skopje"]],
+  "Azja": [["Chiny","Pekin"],["Japonia","Tokio"],["Indie","Nowe Delhi"],["Korea Południowa","Seul"],["Rosja*","Moskwa"],["Turcja*","Ankara"],["Tajlandia","Bangkok"],["Wietnam","Hanoi"],["Indonezja","Dżakarta"],["Iran","Teheran"],["Arabia Saudyjska","Rijad"],["Mongolia","Ułan Bator"]],
+  "Afryka": [["Egipt","Kair"],["Maroko","Rabat"],["Algieria","Algier"],["Nigeria","Abudża"],["Kenia","Nairobi"],["Etiopia","Addis Abeba"],["RPA**","Pretoria"]],
+  "Ameryka Północna": [["USA","Waszyngton"],["Kanada","Ottawa"],["Meksyk","Meksyk"],["Kuba","Hawana"],["Jamajka","Kingston"],["Panama","Panama"]],
+  "Ameryka Południowa": [["Brazylia","Brasília"],["Argentyna","Buenos Aires"],["Chile","Santiago"],["Peru","Lima"],["Kolumbia","Bogota"],["Wenezuela","Caracas"]],
+  "Australia i Oceania": [["Australia","Canberra"],["Nowa Zelandia","Wellington"]]
+};
+
+let items = [], sc = 0, sec = 600, iv = null, run = 0;
+const norm = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ł/g,"l").trim();
+
+function init() {
+  const b = document.getElementById("box");
+  b.innerHTML = ""; items = []; sc = 0; sec = 600; run = 0;
+  clearInterval(iv);
+  document.getElementById("tm").textContent = "10:00";
+  const inp = document.getElementById("inp");
+  inp.value = ""; inp.disabled = false;
+  document.getElementById("gu").disabled = false;
+
+  for (const [cont, list] of Object.entries(data)) {
+    let rows = list.map(([c, cap], i) => {
+      const id = cont.replace(/\s/g,"") + i;
+      items.push({ cap, key: norm(cap), id, ok: false });
+      return `<tr><td>${c}</td><td class="cap" id="${id}"></td></tr>`;
+    }).join("");
+    b.innerHTML += `<div class="box"><h2>${cont}</h2><table><tr><th>Państwo</th><th>Stolica</th></tr>${rows}</table></div>`;
+  }
+  document.getElementById("sc").textContent = 0;
+  document.getElementById("tot").textContent = items.length;
+  inp.focus();
+}
+
+document.getElementById("inp").addEventListener("input", e => {
+  if (!run) {
+    run = 1;
+    iv = setInterval(() => {
+      sec--;
+      document.getElementById("tm").textContent = `${String(Math.floor(sec/60)).padStart(2,"0")}:${String(sec%60).padStart(2,"0")}`;
+      if (sec <= 0) end(0);
+    }, 1000);
+  }
+  const v = norm(e.target.value);
+  if (!v) return;
+  let hit = false;
+  items.forEach(x => {
+    if (!x.ok && x.key === v) {
+      x.ok = true;
+      const el = document.getElementById(x.id);
+      el.textContent = x.cap;
+      el.classList.add("ok");
+      sc++; hit = true;
+    }
+  });
+  if (hit) {
+    e.target.value = "";
+    document.getElementById("sc").textContent = sc;
+    if (sc === items.length) end(1);
+  }
+});
+
+function end(win) {
+  clearInterval(iv); run = 0;
+  document.getElementById("inp").disabled = true;
+  document.getElementById("gu").disabled = true;
+  if (!win) items.forEach(x => {
+    if (!x.ok) {
+      const el = document.getElementById(x.id);
+      el.textContent = x.cap;
+      el.classList.add("no");
+    }
+  });
+  else alert("Gratulacje! Wszystkie stolice odgadnięte!");
+}
+
+init();
+</script>
+</body>
+</html>
